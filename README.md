@@ -1,3 +1,3 @@
-# VEKLIX
+# VEKILX
 
 Siyaset ciddi, biz değiliz.
