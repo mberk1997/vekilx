@@ -384,20 +384,20 @@ export default function MatchPage() {
     : 0;
 
   return (
-    <main className="min-h-screen bg-[#101820] px-4 py-8 text-[#F0EDE5]">
-      <div className="mx-auto max-w-3xl">
+    <main className="min-h-screen overflow-x-hidden bg-[#101820] px-3 py-5 pb-10 text-[#F0EDE5] sm:px-4 sm:py-8">
+      <div className="mx-auto w-full max-w-3xl">
         <button
           onClick={() => router.push("/")}
-          className="mb-6 text-sm font-medium text-[#D3B879] transition hover:text-[#F0EDE5]"
+          className="mb-4 inline-flex min-h-11 items-center text-sm font-medium text-[#D3B879] transition hover:text-[#F0EDE5]"
         >
           ← Ana sayfaya dön
         </button>
 
-        <div className="relative overflow-hidden rounded-3xl border border-[#B99A58]/30 bg-gradient-to-br from-[#1D3B30] via-[#142B24] to-[#101820] p-7 sm:p-10">
+        <div className="relative overflow-hidden rounded-3xl border border-[#B99A58]/30 bg-gradient-to-br from-[#1D3B30] via-[#142B24] to-[#101820] p-5 sm:p-10">
           <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#B99A58]/10 blur-3xl" />
 
           <div className="relative">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D3B879]/40 bg-[#142B24] font-black text-[#D3B879]">
                 V
               </div>
@@ -406,20 +406,20 @@ export default function MatchPage() {
               </p>
             </div>
 
-            <h1 className="mt-6 text-3xl font-black sm:text-4xl">
+            <h1 className="mt-5 text-2xl font-black leading-tight sm:mt-6 sm:text-4xl">
               Seni biraz tanıyalım.
             </h1>
 
-            <p className="mt-4 text-sm leading-7 text-[#D8D8D0]">
+            <p className="mt-3 text-sm leading-6 text-[#D8D8D0] sm:mt-4 sm:leading-7">
               Cevapların sayesinde sana daha uyumlu insanları
               keşfedebileceksin. Doğru veya yanlış cevap yok.
               Kendin olman yeterli.
             </p>
 
-            <div className="mt-7 rounded-2xl border border-[#B99A58]/25 bg-[#101820]/40 p-5">
+            <div className="mt-6 rounded-2xl border border-[#B99A58]/25 bg-[#101820]/40 p-4 sm:mt-7 sm:p-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-bold text-[#F0EDE5]">
+                  <p className="text-sm font-bold leading-5 text-[#F0EDE5] sm:text-base">
                     Siyasi görüşüme göre eşleşmek istiyorum
                   </p>
                   <p className="mt-1 text-xs leading-5 text-[#A8ADA8]">
@@ -483,25 +483,25 @@ export default function MatchPage() {
           </div>
         </div>
 
-        <div className="mt-7 space-y-8">
+        <div className="mt-6 space-y-7 sm:mt-7 sm:space-y-8">
           {categories.map((category) => (
             <section key={category}>
-              <h2 className="mb-4 border-b border-[#B99A58]/20 pb-3 text-lg font-bold text-[#D3B879]">
+              <h2 className="mb-3 border-b border-[#B99A58]/20 pb-3 text-base font-bold text-[#D3B879] sm:mb-4 sm:text-lg">
                 {category}
               </h2>
 
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 {questions.map((item, index) => {
                   if (item.category !== category) return null;
 
                   return (
                     <div
                       key={index}
-                      className="rounded-2xl border border-white/10 bg-[#17231F] p-5 transition hover:border-[#B99A58]/30"
+                      className="rounded-2xl border border-white/10 bg-[#17231F] p-4 transition hover:border-[#B99A58]/30 sm:p-5"
                     >
-                      <div className="mb-4 flex items-center justify-between gap-3">
+                      <div className="mb-4 flex items-start justify-between gap-2 sm:gap-3">
                         <div>
-                          <p className="font-semibold leading-6 text-[#F0EDE5]">
+                          <p className="text-sm font-semibold leading-6 text-[#F0EDE5] sm:text-base">
                             <span className="mr-2 text-[#D3B879]">
                               {index + 1}.
                             </span>
@@ -548,7 +548,7 @@ export default function MatchPage() {
                                   ? toggleMultiAnswer(index, option)
                                   : chooseAnswer(index, option)
                               }
-                              className={`rounded-xl border px-4 py-3 text-left text-sm transition ${
+                              className={`min-h-12 rounded-xl border px-4 py-3 text-left text-sm leading-5 transition ${
                                 selected
                                   ? "border-[#B99A58] bg-[#142B24] text-[#D3B879]"
                                   : "border-white/10 bg-[#101820]/50 text-[#D8D8D0] hover:border-[#B99A58]/50 hover:bg-[#1C2A25]"
@@ -562,7 +562,7 @@ export default function MatchPage() {
                       </div>
 
                       {item.category === "Kültürel kimlik" && (
-                        <div className="mt-4 rounded-xl border border-[#B99A58]/20 bg-[#101820]/60 p-4">
+                        <div className="mt-4 rounded-xl border border-[#B99A58]/20 bg-[#101820]/60 p-3 sm:p-4">
                           {answers[index] === "Belirtmek istemiyorum" ? (
                             <p className="text-xs leading-5 text-[#A8ADA8]">
                               Kimliğini paylaşmak istemediğin için eşleşme kartında da gösterilmeyecek.
@@ -615,7 +615,7 @@ export default function MatchPage() {
           </p>
         )}
 
-        <div className="mt-7 rounded-2xl border border-[#B99A58]/20 bg-[#17231F] p-5">
+        <div className="mt-6 rounded-2xl border border-[#B99A58]/20 bg-[#17231F] p-4 sm:mt-7 sm:p-5">
           <p className="text-sm leading-6 text-[#A8ADA8]">
             Cevapların özel olarak saklanır. Etnik kimlik sorusunda "Belirtmek
             istemiyorum" seçeneğini kullanabilirsin. Etnik kimliğinin eşleşme
@@ -627,7 +627,7 @@ export default function MatchPage() {
           <button
             onClick={saveAnswers}
             disabled={saving}
-            className="mt-5 w-full rounded-xl border border-[#D3B879]/40 bg-[#B99A58] px-5 py-4 font-bold text-[#142B24] transition hover:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-5 min-h-12 w-full rounded-xl border border-[#D3B879]/40 bg-[#B99A58] px-5 py-4 font-bold text-[#142B24] transition hover:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving
               ? "Cevapların kaydediliyor..."

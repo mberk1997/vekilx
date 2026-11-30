@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -88,29 +87,29 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#101820] px-5 py-10 text-[#F0EDE5]">
+    <main className="relative flex min-h-screen items-center justify-center overflow-x-hidden bg-[#101820] px-3 py-6 text-[#F0EDE5] sm:px-5 sm:py-10">
       <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#1D3B30]/50 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#B99A58]/10 blur-[120px]" />
 
       <div className="relative w-full max-w-2xl">
-        <a href="/" className="mb-8 flex items-center justify-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#D3B879]/50 bg-[#142B24] text-2xl font-black text-[#D3B879]">
+        <a href="/" className="mb-6 flex items-center justify-center gap-3 sm:mb-8">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D3B879]/50 bg-[#142B24] text-2xl font-black text-[#D3B879] sm:h-12 sm:w-12">
             V
           </span>
-          <span className="text-3xl font-black tracking-[0.18em]">
+          <span className="text-2xl font-black tracking-[0.14em] sm:text-3xl sm:tracking-[0.18em]">
             VEKİLX
           </span>
         </a>
 
         <form
           onSubmit={handleSignup}
-          className="rounded-3xl border border-[#B99A58]/25 bg-[#17231F]/95 p-7 shadow-2xl shadow-black/30 sm:p-9"
+          className="rounded-2xl border border-[#B99A58]/25 bg-[#17231F]/95 p-4 shadow-2xl shadow-black/30 sm:rounded-3xl sm:p-9"
         >
-          <p className="text-xs font-bold tracking-[0.3em] text-[#D3B879]">
+          <p className="text-[11px] font-bold tracking-[0.22em] text-[#D3B879] sm:text-xs sm:tracking-[0.3em]">
             SİYASET CİDDİ, BİZ DEĞİLİZ.
           </p>
 
-          <h1 className="mt-5 text-3xl font-black">
+          <h1 className="mt-4 text-2xl font-black leading-tight sm:mt-5 sm:text-3xl">
             Cumhuriyete katıl.
           </h1>
 
@@ -119,7 +118,7 @@ export default function SignupPage() {
             Burada herkesin söyleyecek bir sözü var.
           </p>
 
-          <div className="mt-8 space-y-5">
+          <div className="mt-6 space-y-5 sm:mt-8">
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#D8D8D0]">
                 Kullanıcı adın
@@ -128,10 +127,11 @@ export default function SignupPage() {
                 required
                 minLength={3}
                 maxLength={20}
+                autoComplete="username"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 placeholder="Örneğin: gizli_vatandas"
-                className="w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-sm text-[#F0EDE5] outline-none transition placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58]"
+                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-base text-[#F0EDE5] outline-none transition placeholder:text-sm placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58] sm:text-sm"
               />
             </div>
 
@@ -142,23 +142,24 @@ export default function SignupPage() {
               <input
                 required
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ornek@mail.com"
-                className="w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-sm text-[#F0EDE5] outline-none transition placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58]"
+                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-base text-[#F0EDE5] outline-none transition placeholder:text-sm placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58] sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-3 block text-sm font-semibold text-[#D8D8D0]">
+              <label className="mb-2 block text-sm font-semibold text-[#D8D8D0]">
                 Profil avatarını seç
               </label>
 
-              <p className="mb-4 text-xs text-[#A8ADA8]">
+              <p className="mb-4 text-xs leading-5 text-[#A8ADA8]">
                 Sana en uygun karakteri seç. Profilinde bu avatar görünecek.
               </p>
 
-              <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
+              <div className="grid grid-cols-4 gap-2.5 min-[420px]:grid-cols-5 sm:gap-3">
                 {avatars.map((avatar) => {
                   const isSelected = selectedAvatar === avatar;
 
@@ -169,7 +170,7 @@ export default function SignupPage() {
                       onClick={() => setSelectedAvatar(avatar)}
                       aria-label={`Avatar seç: ${avatar.split("/").pop()}`}
                       aria-pressed={isSelected}
-                      className={`relative aspect-square overflow-hidden rounded-2xl border-2 transition ${
+                      className={`relative aspect-square min-w-0 overflow-hidden rounded-xl border-2 transition sm:rounded-2xl ${
                         isSelected
                           ? "border-[#D3B879] ring-2 ring-[#B99A58]/40"
                           : "border-white/10 hover:border-[#B99A58]/60"
@@ -179,10 +180,11 @@ export default function SignupPage() {
                         src={avatar}
                         alt="Profil avatarı"
                         className="h-full w-full object-cover"
+                        loading="lazy"
                       />
 
                       {isSelected && (
-                        <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#D3B879] text-sm font-black text-[#142B24]">
+                        <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#D3B879] text-xs font-black text-[#142B24] sm:h-6 sm:w-6 sm:text-sm">
                           ✓
                         </span>
                       )}
@@ -206,10 +208,11 @@ export default function SignupPage() {
                 required
                 type="password"
                 minLength={8}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="En az 8 karakter"
-                className="w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-sm text-[#F0EDE5] outline-none transition placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58]"
+                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-base text-[#F0EDE5] outline-none transition placeholder:text-sm placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58] sm:text-sm"
               />
             </div>
 
@@ -220,16 +223,17 @@ export default function SignupPage() {
               <input
                 required
                 type="password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Şifreni tekrar yaz"
-                className="w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-sm text-[#F0EDE5] outline-none transition placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58]"
+                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-base text-[#F0EDE5] outline-none transition placeholder:text-sm placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58] sm:text-sm"
               />
             </div>
           </div>
 
           {message && (
-            <p className="mt-5 rounded-xl border border-[#B99A58]/25 bg-[#142B24] p-3 text-sm leading-6 text-[#D3B879]">
+            <p className="mt-5 break-words rounded-xl border border-[#B99A58]/25 bg-[#142B24] p-3 text-sm leading-6 text-[#D3B879]">
               {message}
             </p>
           )}
@@ -237,12 +241,12 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-7 w-full rounded-xl border border-[#D3B879]/40 bg-[#B99A58] py-4 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-6 min-h-12 w-full rounded-xl border border-[#D3B879]/40 bg-[#B99A58] px-4 py-4 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-50 sm:mt-7"
           >
             {loading ? "Hesabın oluşturuluyor..." : "VEKİLX'e Katıl"}
           </button>
 
-          <div className="mt-7 border-t border-white/10 pt-6 text-center text-sm text-[#A8ADA8]">
+          <div className="mt-6 border-t border-white/10 pt-5 text-center text-sm leading-6 text-[#A8ADA8] sm:mt-7 sm:pt-6">
             Zaten hesabın var mı?{" "}
             <a
               href="/login"
@@ -253,7 +257,7 @@ export default function SignupPage() {
           </div>
         </form>
 
-        <p className="mt-7 text-center text-xs text-[#A8ADA8]/70">
+        <p className="mt-6 text-center text-xs text-[#A8ADA8]/70 sm:mt-7">
           VEKİLX © 2026 · Siyaset ciddi, biz değiliz.
         </p>
       </div>

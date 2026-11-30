@@ -252,19 +252,19 @@ export default function ProfilePage() {
   }
 
   const inputClassName =
-    "mt-2 w-full min-w-0 rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-sm text-[#F0EDE5] outline-none transition placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58]";
+    "mt-2 min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-base text-[#F0EDE5] outline-none transition placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58] sm:text-sm";
 
   return (
-    <main className="min-h-screen bg-[#101820] px-3 py-5 text-[#F0EDE5] sm:px-5 sm:py-10">
-      <div className="mx-auto max-w-3xl">
+    <main className="min-h-screen overflow-x-hidden bg-[#101820] px-3 py-4 pb-8 text-[#F0EDE5] sm:px-5 sm:py-10">
+      <div className="mx-auto w-full max-w-3xl">
         <button
           onClick={() => router.push("/")}
-          className="mb-5 inline-flex min-h-10 items-center text-sm font-semibold text-[#D3B879] hover:text-[#F0EDE5] sm:mb-8"
+          className="mb-5 inline-flex min-h-11 touch-manipulation items-center rounded-lg pr-3 text-sm font-semibold text-[#D3B879] hover:text-[#F0EDE5] sm:mb-8"
         >
           ← Ana sayfaya dön
         </button>
 
-        <section className="overflow-hidden rounded-2xl border border-[#B99A58]/25 bg-[#17231F] p-4 shadow-xl sm:rounded-3xl sm:p-8 md:p-9">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#B99A58]/25 bg-[#17231F] p-3 shadow-xl sm:rounded-3xl sm:p-8 md:p-9">
           <p className="text-[11px] font-bold tracking-[0.22em] text-[#D3B879] sm:text-xs">
             VATANDAŞ PROFİLİ VE HESAP MERKEZİ
           </p>
@@ -273,7 +273,7 @@ export default function ProfilePage() {
           </h1>
           <p className="mt-2 break-all text-sm text-[#A8ADA8]">@{nickname || "Vatandaş"}</p>
 
-          <div className="mt-7 rounded-2xl border border-white/5 bg-[#101820]/60 p-4 sm:p-5">
+          <div className="mt-6 min-w-0 rounded-2xl border border-white/5 bg-[#101820]/60 p-3 sm:mt-7 sm:p-5">
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
               <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-[#B99A58] bg-[#142B24] sm:h-28 sm:w-28">
                 {selectedAvatar ? (
@@ -297,7 +297,7 @@ export default function ProfilePage() {
             </div>
 
             <h3 className="mb-3 mt-6 text-sm font-bold">Avatar koleksiyonu</h3>
-            <div className="grid grid-cols-3 gap-2.5 min-[420px]:grid-cols-4 sm:grid-cols-5 sm:gap-3">
+            <div className="grid grid-cols-3 gap-2 min-[380px]:grid-cols-4 sm:grid-cols-5 sm:gap-3">
               {avatars.map((avatar) => {
                 const isSelected = selectedAvatar === avatar;
                 return (
@@ -335,13 +335,13 @@ export default function ProfilePage() {
             <button
               onClick={saveAvatar}
               disabled={saving || !selectedAvatar}
-              className="mt-5 min-h-12 w-full touch-manipulation rounded-xl bg-[#B99A58] px-4 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 min-h-12 w-full touch-manipulation rounded-xl bg-[#B99A58] px-4 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Kaydediliyor..." : "Avatarımı Kaydet"}
             </button>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-white/5 bg-[#101820]/60 p-4 sm:mt-7 sm:p-6">
+          <div className="mt-6 min-w-0 rounded-2xl border border-white/5 bg-[#101820]/60 p-3 sm:mt-7 sm:p-6">
             <div>
               <p className="text-[11px] font-bold tracking-[0.18em] text-[#D3B879]">KİŞİSEL BİLGİLER</p>
               <h2 className="mt-2 text-xl font-bold">Hesap bilgilerin</h2>
@@ -444,13 +444,13 @@ export default function ProfilePage() {
             <button
               onClick={savePersonalInfo}
               disabled={saving}
-              className="mt-5 min-h-12 w-full touch-manipulation rounded-xl bg-[#B99A58] px-4 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 min-h-12 w-full touch-manipulation rounded-xl bg-[#B99A58] px-4 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Kaydediliyor..." : "Kişisel Bilgilerimi Kaydet"}
             </button>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-white/5 bg-[#101820]/60 p-4 sm:p-6">
+          <div className="mt-6 min-w-0 rounded-2xl border border-white/5 bg-[#101820]/60 p-3 sm:p-6">
             <p className="text-[11px] font-bold tracking-[0.18em] text-[#D3B879]">HESAP GÜVENLİĞİ</p>
             <h2 className="mt-2 text-xl font-bold">E-posta adresin</h2>
             <p className="mt-2 text-xs leading-5 text-[#A8ADA8]">
