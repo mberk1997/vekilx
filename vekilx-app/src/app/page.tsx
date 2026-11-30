@@ -49,6 +49,7 @@ type Post = {
 
 const navigation = [
   ["◎", "VEKİLX Gündemi"],
+  ["♙", "Profilim"],
   ["✉", "Mesajlar"],
   ["♡", "Match"],
 ];
@@ -153,10 +154,21 @@ export default function Home() {
 
       if (!mounted) return;
 
-      if (!error && data) {
+      if (error) {
+        console.error("VEKİLX profil bilgileri yüklenemedi:", error);
+        setUserNickname(fallbackNickname || "Vatandaş");
+        setUserAvatar(null);
+      } else if (data) {
+        console.log(
+          "VEKİLX profil bilgisi yüklendi. Avatar:",
+          data.avatar_url ? "bulundu" : "boş"
+        );
         setUserNickname(data.nickname || fallbackNickname || "Vatandaş");
         setUserAvatar(data.avatar_url || null);
       } else {
+        console.warn(
+          "VEKİLX: Bu kullanıcı için profiles tablosunda kayıt bulunamadı."
+        );
         setUserNickname(fallbackNickname || "Vatandaş");
         setUserAvatar(null);
       }
@@ -830,6 +842,8 @@ export default function Home() {
 
     if (label === "VEKİLX Gündemi") {
       router.push("/");
+    } else if (label === "Profilim") {
+      router.push("/profile");
     } else if (label === "Mesajlar") {
       router.push("/messages");
     } else if (label === "Match") {
@@ -862,9 +876,22 @@ export default function Home() {
               <span className="text-sm text-[#A8ADA8]">Yükleniyor...</span>
             ) : userNickname ? (
               <>
-                <span className="max-w-[130px] truncate rounded-xl border border-[#B99A58]/30 bg-[#142B24] px-3 py-2 text-xs font-bold text-[#D3B879] sm:max-w-[180px] sm:px-4 sm:text-sm">
-                  @{userNickname}
-                </span>
+                <button
+                  onClick={() => router.push("/profile")}
+                  title="Profilim"
+                  className="flex max-w-[170px] items-center gap-2 rounded-xl border border-[#B99A58]/30 bg-[#142B24] px-2 py-1.5 text-xs font-bold text-[#D3B879] transition hover:bg-[#1D3B30] sm:max-w-[210px] sm:px-3"
+                >
+                  <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[#D3B879]/60 bg-[#101820]">
+                    {userAvatar ? (
+                      <img src={userAvatar} alt="Profil avatarın" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-sm font-black text-[#D3B879]">
+                        {(userNickname || "V")[0].toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="truncate">@{userNickname}</span>
+                </button>
 
                 <button
                   onClick={handleLogout}

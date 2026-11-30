@@ -180,12 +180,12 @@ const questions: Question[] = [
   {
     category: "Kültürel kimlik",
     question: "Etnik veya kültürel aidiyetini nasıl tanımlarsın?",
-    options: ["Türk", "Kürt", "Laz", "Göçmen", "Diğer", "Belirtmek istemiyorum"],
-    optional: true,
+    options: ["Türk", "Kürt", "Laz", "Çerkes", "Arap", "Gürcü", "Ermeni", "Rum", "Göçmen", "Diğer", "Belirtmek istemiyorum"],
   },
 ];
 
 const POLITICAL_OPT_IN_KEY = "political_match_opt_in";
+const ETHNICITY_VISIBILITY_KEY = "ethnicity_visible_in_match";
 
 export default function MatchPage() {
   const router = useRouter();
@@ -193,6 +193,7 @@ export default function MatchPage() {
 
   const [answers, setAnswers] = useState<Answers>({});
   const [politicalMatchOptIn, setPoliticalMatchOptIn] = useState(false);
+  const [ethnicityVisibleInMatch, setEthnicityVisibleInMatch] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -231,9 +232,16 @@ export default function MatchPage() {
           }
         });
 
+        // Test daha önce tamamlandıysa kullanıcı doğrudan keşfetme ekranına gider.
+        if (data.completed === true) {
+          router.replace("/match/discover");
+          return;
+        }
+
         setAnswers(restored);
         setPoliticalMatchOptIn(stored[POLITICAL_OPT_IN_KEY] === true);
-        setSaved(data.completed === true);
+        setEthnicityVisibleInMatch(stored[ETHNICITY_VISIBILITY_KEY] === true);
+        setSaved(false);
       } else if (error) {
         setMessage("Cevaplar yüklenemedi: " + error.message);
       }
@@ -253,6 +261,12 @@ export default function MatchPage() {
       ...previous,
       [questionIndex]: answer,
     }));
+    if (
+      questions[questionIndex]?.category === "Kültürel kimlik" &&
+      answer === "Belirtmek istemiyorum"
+    ) {
+      setEthnicityVisibleInMatch(false);
+    }
     setSaved(false);
     setMessage("");
   }
@@ -320,6 +334,7 @@ export default function MatchPage() {
     const storedAnswers = {
       ...answers,
       [POLITICAL_OPT_IN_KEY]: politicalMatchOptIn,
+      [ETHNICITY_VISIBILITY_KEY]: ethnicityVisibleInMatch,
     };
 
     const { error } = await supabase
@@ -341,8 +356,8 @@ export default function MatchPage() {
     }
 
     setSaved(true);
-    setMessage("Testin başarıyla kaydedildi! Artık Match'e hazırsın.");
     setSaving(false);
+    router.replace("/match/discover");
   }
 
   if (loading) {
@@ -545,6 +560,47 @@ export default function MatchPage() {
                           );
                         })}
                       </div>
+
+                      {item.category === "Kültürel kimlik" && (
+                        <div className="mt-4 rounded-xl border border-[#B99A58]/20 bg-[#101820]/60 p-4">
+                          {answers[index] === "Belirtmek istemiyorum" ? (
+                            <p className="text-xs leading-5 text-[#A8ADA8]">
+                              Kimliğini paylaşmak istemediğin için eşleşme kartında da gösterilmeyecek.
+                            </p>
+                          ) : (
+                            <div className="flex items-center justify-between gap-4">
+                              <div>
+                                <p className="text-sm font-semibold text-[#F0EDE5]">
+                                  Etnik kimliğim eşleşme kartımda görünsün
+                                </p>
+                                <p className="mt-1 text-xs leading-5 text-[#A8ADA8]">
+                                  Bu izin isteğe bağlıdır. Kapalı bırakırsan cevabın
+                                  diğer kullanıcılara gösterilmez.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={ethnicityVisibleInMatch}
+                                onClick={() => {
+                                  setEthnicityVisibleInMatch((value) => !value);
+                                  setSaved(false);
+                                  setMessage("");
+                                }}
+                                className={`relative h-7 w-12 shrink-0 rounded-full transition ${
+                                  ethnicityVisibleInMatch ? "bg-[#B99A58]" : "bg-[#52605A]"
+                                }`}
+                              >
+                                <span
+                                  className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${
+                                    ethnicityVisibleInMatch ? "left-6" : "left-1"
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -561,10 +617,11 @@ export default function MatchPage() {
 
         <div className="mt-7 rounded-2xl border border-[#B99A58]/20 bg-[#17231F] p-5">
           <p className="text-sm leading-6 text-[#A8ADA8]">
-            Cevapların özel olarak saklanır. Din, siyasi görüş, cinsiyet ve
-            kültürel kimlik gibi hassas bilgileri paylaşmak zorunda değilsin.
-            Siyasi eşleşme iznini istediğin zaman değiştirebilirsin.
-            Cevaplarını da istediğin zaman güncelleyebilirsin.
+            Cevapların özel olarak saklanır. Etnik kimlik sorusunda "Belirtmek
+            istemiyorum" seçeneğini kullanabilirsin. Etnik kimliğinin eşleşme
+            kartında görünmesi ayrı bir tercihtir ve varsayılan olarak kapalıdır.
+            Siyasi eşleşme iznini ve görünürlük tercihini istediğin zaman
+            değiştirebilirsin.
           </p>
 
           <button
