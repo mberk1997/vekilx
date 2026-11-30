@@ -12,6 +12,7 @@ type Comment = {
   content: string;
   created_at: string;
   nickname: string;
+  avatar_url: string | null;
 };
  
 type Reply = {
@@ -21,6 +22,7 @@ type Reply = {
   content: string;
   created_at: string;
   nickname: string;
+  avatar_url: string | null;
 };
 
 type FriendRequest = {
@@ -39,6 +41,7 @@ type Post = {
   content: string;
   created_at: string;
   nickname: string;
+  avatar_url: string | null;
   likes_count: number;
   liked_by_me: boolean;
   comments_count: number;
@@ -80,6 +83,7 @@ export default function Home() {
   const [userId, setUserId] = useState<string | null>(null);
   const [fallbackNickname, setFallbackNickname] = useState<string | null>(null);
   const [userNickname, setUserNickname] = useState<string | null>(null);
+  const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingPostId, setDeletingPostId] = useState<number | null>(null);
@@ -143,16 +147,18 @@ export default function Home() {
 
       const { data, error } = await supabase
         .from("profiles")
-        .select("nickname")
+        .select("nickname, avatar_url")
         .eq("id", userId)
         .maybeSingle();
 
       if (!mounted) return;
 
-      if (!error && data?.nickname) {
-        setUserNickname(data.nickname);
+      if (!error && data) {
+        setUserNickname(data.nickname || fallbackNickname || "Vatandaş");
+        setUserAvatar(data.avatar_url || null);
       } else {
         setUserNickname(fallbackNickname || "Vatandaş");
+        setUserAvatar(null);
       }
 
       setAuthLoading(false);
@@ -187,7 +193,7 @@ export default function Home() {
       postData.map((item) => item.user_id)
     );
 
-    let profileMap: Record<string, string> = {};
+    let profileMap: Record<string, { nickname: string; avatar_url: string | null }> = {};
     let likeCounts: Record<number, number> = {};
     let likedPostIds = new Set<number>();
     let commentCounts: Record<number, number> = {};
@@ -245,6 +251,7 @@ export default function Home() {
         loadedComments = comments.map((comment) => ({
           ...comment,
           nickname: "",
+          avatar_url: null,
         }));
 
         comments.forEach((comment) => {
@@ -270,6 +277,7 @@ export default function Home() {
           loadedReplies = replies.map((reply) => ({
             ...reply,
             nickname: "",
+            avatar_url: null,
           }));
           replies.forEach((reply) => userIds.add(reply.user_id));
         } else if (repliesError) {
@@ -281,12 +289,12 @@ export default function Home() {
     if (userIds.size > 0) {
       const { data: profiles, error: profileError } = await supabase
         .from("profiles")
-        .select("id, nickname")
+        .select("id, nickname, avatar_url")
         .in("id", Array.from(userIds));
 
       if (!profileError && profiles) {
         profileMap = Object.fromEntries(
-          profiles.map((profile) => [profile.id, profile.nickname])
+          profiles.map((profile) => [profile.id, { nickname: profile.nickname, avatar_url: profile.avatar_url }])
         );
       }
     }
@@ -294,7 +302,8 @@ export default function Home() {
     setPosts(
       postData.map((item) => ({
         ...item,
-        nickname: profileMap[item.user_id] || "Vatandaş",
+        nickname: profileMap[item.user_id]?.nickname || "Vatandaş",
+        avatar_url: profileMap[item.user_id]?.avatar_url || null,
         likes_count: likeCounts[item.id] || 0,
         liked_by_me: likedPostIds.has(item.id),
         comments_count: commentCounts[item.id] || 0,
@@ -310,7 +319,8 @@ export default function Home() {
 
       groupedComments[comment.post_id].push({
         ...comment,
-        nickname: profileMap[comment.user_id] || "Vatandaş",
+        nickname: profileMap[comment.user_id]?.nickname || "Vatandaş",
+        avatar_url: profileMap[comment.user_id]?.avatar_url || null,
       });
     });
 
@@ -325,7 +335,8 @@ export default function Home() {
 
       groupedReplies[reply.comment_id].push({
         ...reply,
-        nickname: profileMap[reply.user_id] || "Vatandaş",
+        nickname: profileMap[reply.user_id]?.nickname || "Vatandaş",
+        avatar_url: profileMap[reply.user_id]?.avatar_url || null,
       });
     });
 
@@ -338,7 +349,7 @@ export default function Home() {
             request.sender_id === currentUserId
               ? request.receiver_id
               : request.sender_id
-          ] || "Vatandaş",
+          ]?.nickname || "Vatandaş",
       }))
     );
     setLoading(false);
@@ -506,6 +517,7 @@ export default function Home() {
     const newComment: Comment = {
       ...data,
       nickname: userNickname || fallbackNickname || "Vatandaş",
+      avatar_url: userAvatar,
     };
 
     setCommentsByPost((previous) => ({
@@ -569,6 +581,7 @@ export default function Home() {
     const newReply: Reply = {
       ...data,
       nickname: userNickname || fallbackNickname || "Vatandaş",
+      avatar_url: userAvatar,
     };
 
     setRepliesByComment((previous) => ({
@@ -1064,8 +1077,14 @@ export default function Home() {
                 className="rounded-2xl border border-white/10 bg-[#17231F] p-5 transition hover:border-[#B99A58]/40"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#B99A58]/30 bg-[#142B24] font-bold text-[#D3B879]">
-                    {item.nickname[0]?.toUpperCase() || "V"}
+                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#B99A58]/40 bg-[#142B24]">
+                    {item.avatar_url ? (
+                      <img src={item.avatar_url} alt={`${item.nickname} avatarı`} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center font-bold text-[#D3B879]">
+                        {item.nickname[0]?.toUpperCase() || "V"}
+                      </div>
+                    )}
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -1187,8 +1206,14 @@ export default function Home() {
                             className="rounded-xl border border-white/5 bg-[#101820]/60 p-4"
                           >
                             <div className="flex items-center gap-2">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#B99A58]/25 bg-[#142B24] text-xs font-bold text-[#D3B879]">
-                                {comment.nickname[0]?.toUpperCase() || "V"}
+                              <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[#B99A58]/25 bg-[#142B24]">
+                                {comment.avatar_url ? (
+                                  <img src={comment.avatar_url} alt={`${comment.nickname} avatarı`} className="h-full w-full object-cover" />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-xs font-bold text-[#D3B879]">
+                                    {comment.nickname[0]?.toUpperCase() || "V"}
+                                  </div>
+                                )}
                               </div>
 
                               <div className="min-w-0 flex-1">
@@ -1228,8 +1253,14 @@ export default function Home() {
                                       className="rounded-lg border border-[#B99A58]/10 bg-[#17231F] p-3"
                                     >
                                       <div className="flex items-center gap-2">
-                                        <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[#B99A58]/20 bg-[#142B24] text-[10px] font-bold text-[#D3B879]">
-                                          {reply.nickname[0]?.toUpperCase() || "V"}
+                                        <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-[#B99A58]/20 bg-[#142B24]">
+                                          {reply.avatar_url ? (
+                                            <img src={reply.avatar_url} alt={`${reply.nickname} avatarı`} className="h-full w-full object-cover" />
+                                          ) : (
+                                            <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#D3B879]">
+                                              {reply.nickname[0]?.toUpperCase() || "V"}
+                                            </div>
+                                          )}
                                         </div>
                                         <div className="min-w-0 flex-1">
                                           <p className="truncate text-[11px] font-bold text-[#F0EDE5]">

@@ -5,6 +5,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+const avatars = [
+  ...Array.from({ length: 10 }, (_, i) => `/avatars/man_${String(i + 1).padStart(2, "0")}.jpg`),
+  ...Array.from({ length: 10 }, (_, i) => `/avatars/woman_${String(i + 1).padStart(2, "0")}.jpg`),
+];
+
 export default function SignupPage() {
   const router = useRouter();
 
@@ -12,6 +17,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [selectedAvatar, setSelectedAvatar] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -28,6 +34,11 @@ export default function SignupPage() {
 
     if (!/^[a-zA-Z0-9_]+$/.test(cleanNickname)) {
       setMessage("Kullanıcı adında sadece harf, rakam ve _ kullanabilirsin.");
+      return;
+    }
+
+    if (!selectedAvatar) {
+      setMessage("Lütfen bir profil avatarı seç.");
       return;
     }
 
@@ -51,6 +62,7 @@ export default function SignupPage() {
       options: {
         data: {
           nickname: cleanNickname,
+          avatar_url: selectedAvatar,
         },
         emailRedirectTo: `${window.location.origin}/`,
       },
@@ -80,7 +92,7 @@ export default function SignupPage() {
       <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#1D3B30]/50 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#B99A58]/10 blur-[120px]" />
 
-      <div className="relative w-full max-w-md">
+      <div className="relative w-full max-w-2xl">
         <a href="/" className="mb-8 flex items-center justify-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#D3B879]/50 bg-[#142B24] text-2xl font-black text-[#D3B879]">
             V
@@ -135,6 +147,55 @@ export default function SignupPage() {
                 placeholder="ornek@mail.com"
                 className="w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-sm text-[#F0EDE5] outline-none transition placeholder:text-[#A8ADA8]/50 focus:border-[#B99A58]"
               />
+            </div>
+
+            <div>
+              <label className="mb-3 block text-sm font-semibold text-[#D8D8D0]">
+                Profil avatarını seç
+              </label>
+
+              <p className="mb-4 text-xs text-[#A8ADA8]">
+                Sana en uygun karakteri seç. Profilinde bu avatar görünecek.
+              </p>
+
+              <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
+                {avatars.map((avatar) => {
+                  const isSelected = selectedAvatar === avatar;
+
+                  return (
+                    <button
+                      key={avatar}
+                      type="button"
+                      onClick={() => setSelectedAvatar(avatar)}
+                      aria-label={`Avatar seç: ${avatar.split("/").pop()}`}
+                      aria-pressed={isSelected}
+                      className={`relative aspect-square overflow-hidden rounded-2xl border-2 transition ${
+                        isSelected
+                          ? "border-[#D3B879] ring-2 ring-[#B99A58]/40"
+                          : "border-white/10 hover:border-[#B99A58]/60"
+                      }`}
+                    >
+                      <img
+                        src={avatar}
+                        alt="Profil avatarı"
+                        className="h-full w-full object-cover"
+                      />
+
+                      {isSelected && (
+                        <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#D3B879] text-sm font-black text-[#142B24]">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedAvatar && (
+                <p className="mt-3 text-sm text-[#D3B879]">
+                  Avatarın seçildi. Güzel tercih!
+                </p>
+              )}
             </div>
 
             <div>
