@@ -261,20 +261,20 @@ export default function MessagesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#101820] px-4 py-6 text-[#F0EDE5] sm:px-6">
+    <main className="min-h-dvh overflow-x-hidden bg-[#101820] px-3 py-4 pb-8 text-[#F0EDE5] sm:px-6 sm:py-6">
       <div className="mx-auto max-w-[1350px]">
         <button
           onClick={() => router.push("/")}
-          className="mb-5 text-sm font-semibold text-[#D3B879] transition hover:text-[#F0EDE5]"
+          className="mb-4 inline-flex min-h-10 items-center text-sm font-semibold text-[#D3B879] transition hover:text-[#F0EDE5] sm:mb-5"
         >
           ← Ana sayfaya dön
         </button>
 
-        <div className="mb-6">
-          <p className="text-xs font-bold tracking-[0.3em] text-[#D3B879]">
+        <div className="mb-4 sm:mb-6">
+          <p className="text-[10px] font-bold tracking-[0.2em] text-[#D3B879] sm:text-xs sm:tracking-[0.3em]">
             VATANDAŞLAR ARASI İLETİŞİM
           </p>
-          <h1 className="mt-2 text-3xl font-black">Mesajlar</h1>
+          <h1 className="mt-2 text-2xl font-black sm:text-3xl">Mesajlar</h1>
           <p className="mt-2 text-sm text-[#A8ADA8]">
             Sohbetlerini yönet, fikirlerini paylaş, yeni bağlantılar kur.
           </p>
@@ -286,13 +286,13 @@ export default function MessagesPage() {
           </div>
         )}
 
-        <div className="grid min-h-[650px] overflow-hidden rounded-3xl border border-[#B99A58]/20 bg-[#17231F] md:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="grid min-h-[65vh] overflow-hidden rounded-2xl border border-[#B99A58]/20 bg-[#17231F] sm:rounded-3xl md:min-h-[650px] md:grid-cols-[320px_minmax(0,1fr)]">
           <aside
             className={`border-b border-[#B99A58]/15 md:border-b-0 md:border-r ${
               activeConversation ? "hidden md:block" : "block"
             }`}
           >
-            <div className="border-b border-[#B99A58]/15 p-5">
+            <div className="border-b border-[#B99A58]/15 p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-bold">Sohbetlerin</h2>
                 <span className="rounded-full border border-[#B99A58]/25 bg-[#142B24] px-2.5 py-1 text-xs text-[#D3B879]">
@@ -304,11 +304,11 @@ export default function MessagesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Sohbetlerde ara..."
-                className="mt-4 w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-sm outline-none transition placeholder:text-[#A8ADA8]/60 focus:border-[#B99A58]"
+                className="mt-4 min-h-11 w-full rounded-xl border border-white/10 bg-[#101820] px-4 py-3 text-base outline-none transition placeholder:text-[#A8ADA8]/60 focus:border-[#B99A58] sm:text-sm"
               />
             </div>
 
-            <div className="divide-y divide-white/5">
+            <div className="max-h-[58vh] overflow-y-auto overscroll-contain divide-y divide-white/5 md:max-h-none">
               {loading ? (
                 <p className="p-6 text-center text-sm text-[#A8ADA8]">
                   Sohbetler yükleniyor...
@@ -331,7 +331,7 @@ export default function MessagesPage() {
                   <button
                     key={conversation.id}
                     onClick={() => setActiveId(conversation.id)}
-                    className={`flex w-full items-center gap-3 p-4 text-left transition hover:bg-[#1C2A25] ${
+                    className={`flex min-h-[76px] w-full items-center gap-3 p-4 text-left transition hover:bg-[#1C2A25] active:bg-[#1C2A25] ${
                       activeId === conversation.id ? "bg-[#1D3B30]/60" : ""
                     }`}
                   >
@@ -354,22 +354,22 @@ export default function MessagesPage() {
           </aside>
 
           <section
-            className={`flex min-w-0 flex-col ${
+            className={`flex min-h-0 min-w-0 flex-col ${
               activeConversation ? "flex" : "hidden md:flex"
             }`}
           >
             {activeConversation ? (
               <>
-                <header className="flex items-center gap-3 border-b border-[#B99A58]/15 p-4 sm:p-5">
+                <header className="flex shrink-0 items-center gap-3 border-b border-[#B99A58]/15 p-3 sm:p-5">
                   <button
                     onClick={() => setActiveId(null)}
-                    className="mr-1 text-[#D3B879] md:hidden"
+                    className="mr-1 flex min-h-10 min-w-8 items-center justify-center text-xl text-[#D3B879] md:hidden"
                     aria-label="Sohbet listesine dön"
                   >
                     ←
                   </button>
 
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#B99A58]/30 bg-[#142B24] font-bold text-[#D3B879]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#B99A58]/30 bg-[#142B24] font-bold text-[#D3B879] sm:h-11 sm:w-11">
                     {activeConversation.initials}
                   </div>
 
@@ -387,7 +387,7 @@ export default function MessagesPage() {
                   </div>
                 </header>
 
-                <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-3 sm:p-6">
                   <div className="mx-auto rounded-full border border-[#B99A58]/15 bg-[#101820] px-4 py-2 text-[10px] font-semibold tracking-wider text-[#A8ADA8]">
                     SOHBET
                   </div>
@@ -415,7 +415,7 @@ export default function MessagesPage() {
                           }`}
                         >
                           <div
-                            className={`max-w-[85%] rounded-2xl px-4 py-3 sm:max-w-[70%] ${
+                            className={`max-w-[88%] break-words rounded-2xl px-3 py-3 sm:max-w-[70%] sm:px-4 ${
                               mine
                                 ? "rounded-br-sm border border-[#B99A58]/30 bg-[#1D3B30] text-[#F0EDE5]"
                                 : "rounded-bl-sm border border-white/10 bg-[#101820] text-[#F0EDE5]"
@@ -439,7 +439,7 @@ export default function MessagesPage() {
                     e.preventDefault();
                     sendMessage();
                   }}
-                  className="border-t border-[#B99A58]/15 p-4 sm:p-5"
+                  className="shrink-0 border-t border-[#B99A58]/15 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5"
                 >
                   <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-[#101820] p-2 focus-within:border-[#B99A58]/60">
                     <textarea
@@ -454,13 +454,13 @@ export default function MessagesPage() {
                       maxLength={2000}
                       rows={1}
                       placeholder="Mesajını yaz..."
-                      className="max-h-32 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm outline-none placeholder:text-[#A8ADA8]/60"
+                      className="max-h-32 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-2 py-3 text-base outline-none placeholder:text-[#A8ADA8]/60 sm:px-3 sm:text-sm"
                     />
 
                     <button
                       type="submit"
                       disabled={!messageText.trim() || sending}
-                      className="rounded-xl bg-[#B99A58] px-4 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="min-h-11 shrink-0 rounded-xl bg-[#B99A58] px-3 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] active:bg-[#D3B879] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4"
                     >
                       {sending ? "Gönderiliyor..." : "Gönder"}
                     </button>
@@ -490,7 +490,7 @@ export default function MessagesPage() {
           </section>
         </div>
 
-        <p className="mt-4 text-center text-xs text-[#A8ADA8]/60">
+        <p className="mt-4 text-center text-[10px] text-[#A8ADA8]/60 sm:text-xs">
           VEKİLX © 2026 · Siyaset ciddi, biz değiliz.
         </p>
       </div>

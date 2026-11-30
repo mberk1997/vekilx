@@ -12,6 +12,7 @@ type Comment = {
   content: string;
   created_at: string;
   nickname: string;
+  avatar_url: string | null;
 };
  
 type Reply = {
@@ -21,6 +22,7 @@ type Reply = {
   content: string;
   created_at: string;
   nickname: string;
+  avatar_url: string | null;
 };
 
 type FriendRequest = {
@@ -39,6 +41,7 @@ type Post = {
   content: string;
   created_at: string;
   nickname: string;
+  avatar_url: string | null;
   likes_count: number;
   liked_by_me: boolean;
   comments_count: number;
@@ -46,6 +49,7 @@ type Post = {
 
 const navigation = [
   ["◎", "VEKİLX Gündemi"],
+  ["♙", "Profilim"],
   ["✉", "Mesajlar"],
   ["♡", "Match"],
 ];
@@ -80,6 +84,7 @@ export default function Home() {
   const [userId, setUserId] = useState<string | null>(null);
   const [fallbackNickname, setFallbackNickname] = useState<string | null>(null);
   const [userNickname, setUserNickname] = useState<string | null>(null);
+  const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingPostId, setDeletingPostId] = useState<number | null>(null);
@@ -143,16 +148,29 @@ export default function Home() {
 
       const { data, error } = await supabase
         .from("profiles")
-        .select("nickname")
+        .select("nickname, avatar_url")
         .eq("id", userId)
         .maybeSingle();
 
       if (!mounted) return;
 
-      if (!error && data?.nickname) {
-        setUserNickname(data.nickname);
-      } else {
+      if (error) {
+        console.error("VEKİLX profil bilgileri yüklenemedi:", error);
         setUserNickname(fallbackNickname || "Vatandaş");
+        setUserAvatar(null);
+      } else if (data) {
+        console.log(
+          "VEKİLX profil bilgisi yüklendi. Avatar:",
+          data.avatar_url ? "bulundu" : "boş"
+        );
+        setUserNickname(data.nickname || fallbackNickname || "Vatandaş");
+        setUserAvatar(data.avatar_url || null);
+      } else {
+        console.warn(
+          "VEKİLX: Bu kullanıcı için profiles tablosunda kayıt bulunamadı."
+        );
+        setUserNickname(fallbackNickname || "Vatandaş");
+        setUserAvatar(null);
       }
 
       setAuthLoading(false);
@@ -187,7 +205,7 @@ export default function Home() {
       postData.map((item) => item.user_id)
     );
 
-    let profileMap: Record<string, string> = {};
+    let profileMap: Record<string, { nickname: string; avatar_url: string | null }> = {};
     let likeCounts: Record<number, number> = {};
     let likedPostIds = new Set<number>();
     let commentCounts: Record<number, number> = {};
@@ -245,6 +263,7 @@ export default function Home() {
         loadedComments = comments.map((comment) => ({
           ...comment,
           nickname: "",
+          avatar_url: null,
         }));
 
         comments.forEach((comment) => {
@@ -270,6 +289,7 @@ export default function Home() {
           loadedReplies = replies.map((reply) => ({
             ...reply,
             nickname: "",
+            avatar_url: null,
           }));
           replies.forEach((reply) => userIds.add(reply.user_id));
         } else if (repliesError) {
@@ -281,12 +301,12 @@ export default function Home() {
     if (userIds.size > 0) {
       const { data: profiles, error: profileError } = await supabase
         .from("profiles")
-        .select("id, nickname")
+        .select("id, nickname, avatar_url")
         .in("id", Array.from(userIds));
 
       if (!profileError && profiles) {
         profileMap = Object.fromEntries(
-          profiles.map((profile) => [profile.id, profile.nickname])
+          profiles.map((profile) => [profile.id, { nickname: profile.nickname, avatar_url: profile.avatar_url }])
         );
       }
     }
@@ -294,7 +314,8 @@ export default function Home() {
     setPosts(
       postData.map((item) => ({
         ...item,
-        nickname: profileMap[item.user_id] || "Vatandaş",
+        nickname: profileMap[item.user_id]?.nickname || "Vatandaş",
+        avatar_url: profileMap[item.user_id]?.avatar_url || null,
         likes_count: likeCounts[item.id] || 0,
         liked_by_me: likedPostIds.has(item.id),
         comments_count: commentCounts[item.id] || 0,
@@ -310,7 +331,8 @@ export default function Home() {
 
       groupedComments[comment.post_id].push({
         ...comment,
-        nickname: profileMap[comment.user_id] || "Vatandaş",
+        nickname: profileMap[comment.user_id]?.nickname || "Vatandaş",
+        avatar_url: profileMap[comment.user_id]?.avatar_url || null,
       });
     });
 
@@ -325,7 +347,8 @@ export default function Home() {
 
       groupedReplies[reply.comment_id].push({
         ...reply,
-        nickname: profileMap[reply.user_id] || "Vatandaş",
+        nickname: profileMap[reply.user_id]?.nickname || "Vatandaş",
+        avatar_url: profileMap[reply.user_id]?.avatar_url || null,
       });
     });
 
@@ -338,7 +361,7 @@ export default function Home() {
             request.sender_id === currentUserId
               ? request.receiver_id
               : request.sender_id
-          ] || "Vatandaş",
+          ]?.nickname || "Vatandaş",
       }))
     );
     setLoading(false);
@@ -506,6 +529,7 @@ export default function Home() {
     const newComment: Comment = {
       ...data,
       nickname: userNickname || fallbackNickname || "Vatandaş",
+      avatar_url: userAvatar,
     };
 
     setCommentsByPost((previous) => ({
@@ -569,6 +593,7 @@ export default function Home() {
     const newReply: Reply = {
       ...data,
       nickname: userNickname || fallbackNickname || "Vatandaş",
+      avatar_url: userAvatar,
     };
 
     setRepliesByComment((previous) => ({
@@ -817,6 +842,8 @@ export default function Home() {
 
     if (label === "VEKİLX Gündemi") {
       router.push("/");
+    } else if (label === "Profilim") {
+      router.push("/profile");
     } else if (label === "Mesajlar") {
       router.push("/messages");
     } else if (label === "Match") {
@@ -825,14 +852,14 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-[#101820] text-[#F0EDE5]">
+    <main className="min-h-screen bg-[#101820] pb-24 text-[#F0EDE5] lg:pb-0">
       <header className="sticky top-0 z-20 border-b border-[#B99A58]/20 bg-[#101820]/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1450px] items-center justify-between gap-3 px-5">
+        <div className="mx-auto flex h-14 max-w-[1450px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
           <div className="flex shrink-0 items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D3B879]/50 bg-[#142B24] text-xl font-black text-[#D3B879]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D3B879]/50 bg-[#142B24] text-lg font-black text-[#D3B879] sm:h-10 sm:w-10 sm:text-xl">
               V
             </div>
-            <span className="text-xl font-black tracking-[0.16em] sm:text-2xl">
+            <span className="text-lg font-black tracking-[0.12em] sm:text-2xl sm:tracking-[0.16em]">
               VEKİLX
             </span>
           </div>
@@ -849,30 +876,43 @@ export default function Home() {
               <span className="text-sm text-[#A8ADA8]">Yükleniyor...</span>
             ) : userNickname ? (
               <>
-                <span className="max-w-[130px] truncate rounded-xl border border-[#B99A58]/30 bg-[#142B24] px-3 py-2 text-xs font-bold text-[#D3B879] sm:max-w-[180px] sm:px-4 sm:text-sm">
-                  @{userNickname}
-                </span>
+                <button
+                  onClick={() => router.push("/profile")}
+                  title="Profilim"
+                  className="flex max-w-[118px] items-center gap-1.5 rounded-xl border border-[#B99A58]/30 bg-[#142B24] px-1.5 py-1.5 text-[11px] font-bold text-[#D3B879] transition hover:bg-[#1D3B30] min-[390px]:max-w-[150px] sm:max-w-[210px] sm:gap-2 sm:px-3 sm:text-xs"
+                >
+                  <span className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-[#D3B879]/60 bg-[#101820] sm:h-8 sm:w-8">
+                    {userAvatar ? (
+                      <img src={userAvatar} alt="Profil avatarın" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-sm font-black text-[#D3B879]">
+                        {(userNickname || "V")[0].toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="hidden truncate min-[390px]:inline">@{userNickname}</span>
+                </button>
 
                 <button
                   onClick={handleLogout}
                   disabled={signingOut}
-                  className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-[#D8D8D0] transition hover:border-[#B99A58]/40 hover:bg-[#1C2A25] sm:px-4 sm:text-sm"
+                  className="rounded-xl border border-white/10 px-2.5 py-2 text-[11px] font-semibold text-[#D8D8D0] transition hover:border-[#B99A58]/40 hover:bg-[#1C2A25] sm:px-4 sm:text-sm"
                 >
-                  {signingOut ? "Çıkılıyor..." : "Çıkış Yap"}
+                  {signingOut ? "Çıkılıyor..." : <><span className="sm:hidden">Çıkış</span><span className="hidden sm:inline">Çıkış Yap</span></>}
                 </button>
               </>
             ) : (
               <>
                 <a
                   href="/login"
-                  className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-[#D8D8D0] transition hover:bg-[#1C2A25] sm:px-4 sm:text-sm"
+                  className="rounded-xl border border-white/10 px-2.5 py-2 text-[11px] font-semibold text-[#D8D8D0] transition hover:bg-[#1C2A25] sm:px-4 sm:text-sm"
                 >
                   Giriş Yap
                 </a>
 
                 <a
                   href="/signup"
-                  className="rounded-xl bg-[#B99A58] px-3 py-2 text-xs font-bold text-[#142B24] transition hover:bg-[#D3B879] sm:px-4 sm:text-sm"
+                  className="rounded-xl bg-[#B99A58] px-2.5 py-2 text-[11px] font-bold text-[#142B24] transition hover:bg-[#D3B879] sm:px-4 sm:text-sm"
                 >
                   Kayıt Ol
                 </a>
@@ -882,7 +922,7 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1450px] grid-cols-1 gap-6 px-5 py-7 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
+      <div className="mx-auto grid max-w-[1450px] grid-cols-1 gap-4 px-3 py-4 sm:gap-6 sm:px-5 sm:py-7 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
         <aside className="hidden lg:block">
           <div className="sticky top-24 space-y-2">
             <p className="mb-4 px-3 text-xs font-bold tracking-[0.2em] text-[#A8ADA8]">
@@ -909,7 +949,7 @@ export default function Home() {
               </button>
             ))}
 
-            <div className="mt-8 rounded-2xl border border-[#B99A58]/20 bg-[#17231F] p-4">
+            <div className="mt-8 rounded-2xl border border-[#B99A58]/20 bg-[#17231F] p-3 sm:p-4">
               <p className="text-sm font-bold text-[#D3B879]">
                 Söz vatandaşta.
               </p>
@@ -921,29 +961,29 @@ export default function Home() {
         </aside>
 
         <section className="min-w-0 space-y-6">
-          <div className="relative overflow-hidden rounded-3xl border border-[#B99A58]/30 bg-gradient-to-br from-[#1D3B30] via-[#142B24] to-[#101820] p-7 sm:p-10">
+          <div className="relative overflow-hidden rounded-3xl border border-[#B99A58]/30 bg-gradient-to-br from-[#1D3B30] via-[#142B24] to-[#101820] p-5 sm:p-10">
             <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-[#B99A58]/10 blur-3xl" />
             <div className="absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-[#1D3B30]/80 blur-3xl" />
 
             <div className="relative">
-              <p className="text-xs font-bold tracking-[0.3em] text-[#D3B879]">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-[#D3B879] sm:text-xs sm:tracking-[0.3em]">
                 DİJİTAL CUMHURİYET'E HOŞ GELDİN
               </p>
 
-              <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">
+              <h1 className="mt-4 text-3xl font-black leading-tight sm:text-5xl">
                 Siyaset ciddi,
                 <br />
                 <span className="text-[#D3B879]">biz değiliz.</span>
               </h1>
 
-              <p className="mt-4 max-w-lg text-sm leading-6 text-[#D8D8D0]">
+              <p className="mt-4 max-w-lg text-sm leading-6 text-[#D8D8D0] sm:text-base">
                 Fikrini söyle, insanlarla tanış, gündeme katıl.
                 VEKİLX'te herkesin sözü var, herkesin bir hikâyesi.
               </p>
 
               <button
                 onClick={() => router.push("/match")}
-                className="mt-7 rounded-xl border border-[#D3B879]/50 bg-[#B99A58] px-6 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879]"
+                className="mt-6 min-h-11 w-full rounded-xl border border-[#D3B879]/50 bg-[#B99A58] px-5 py-3 text-sm font-bold text-[#142B24] transition hover:bg-[#D3B879] sm:mt-7 sm:w-auto sm:px-6"
               >
                 Vatandaşları keşfet →
               </button>
@@ -1022,7 +1062,7 @@ export default function Home() {
               onChange={(e) => setPost(e.target.value)}
               maxLength={1000}
               placeholder="Söz sende vatandaş. Aklından neler geçiyor?"
-              className="min-h-24 w-full resize-none bg-transparent text-sm outline-none placeholder:text-[#A8ADA8]/50"
+              className="min-h-28 w-full resize-y bg-transparent text-base outline-none placeholder:text-[#A8ADA8]/50 sm:min-h-24 sm:text-sm"
             />
 
             <div className="flex items-center justify-between border-t border-white/10 pt-3">
@@ -1061,11 +1101,17 @@ export default function Home() {
             posts.map((item) => (
               <article
                 key={item.id}
-                className="rounded-2xl border border-white/10 bg-[#17231F] p-5 transition hover:border-[#B99A58]/40"
+                className="rounded-2xl border border-white/10 bg-[#17231F] p-4 transition hover:border-[#B99A58]/40 sm:p-5"
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#B99A58]/30 bg-[#142B24] font-bold text-[#D3B879]">
-                    {item.nickname[0]?.toUpperCase() || "V"}
+                <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#B99A58]/40 bg-[#142B24]">
+                    {item.avatar_url ? (
+                      <img src={item.avatar_url} alt={`${item.nickname} avatarı`} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center font-bold text-[#D3B879]">
+                        {item.nickname[0]?.toUpperCase() || "V"}
+                      </div>
+                    )}
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -1120,16 +1166,16 @@ export default function Home() {
                     </button>
                   )}
 
-                  <span className="rounded-full border border-[#B99A58]/20 bg-[#142B24] px-3 py-1 text-[10px] font-bold tracking-wider text-[#D3B879]">
+                  <span className="ml-auto rounded-full border border-[#B99A58]/20 bg-[#142B24] px-2.5 py-1 text-[9px] font-bold tracking-wider text-[#D3B879] sm:ml-0 sm:px-3 sm:text-[10px]">
                     GÜNDEM
                   </span>
                 </div>
 
-                <p className="my-5 whitespace-pre-wrap break-words text-sm leading-7 text-[#E2E0D8]">
+                <p className="my-4 whitespace-pre-wrap break-words text-sm leading-7 text-[#E2E0D8] sm:my-5">
                   {item.content}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-4 text-xs text-[#A8ADA8]">
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3 text-xs text-[#A8ADA8] sm:gap-3 sm:pt-4">
                   <button
                     onClick={() => handleLike(item.id)}
                     disabled={likingPostId !== null || !userId}
@@ -1187,8 +1233,14 @@ export default function Home() {
                             className="rounded-xl border border-white/5 bg-[#101820]/60 p-4"
                           >
                             <div className="flex items-center gap-2">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#B99A58]/25 bg-[#142B24] text-xs font-bold text-[#D3B879]">
-                                {comment.nickname[0]?.toUpperCase() || "V"}
+                              <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[#B99A58]/25 bg-[#142B24]">
+                                {comment.avatar_url ? (
+                                  <img src={comment.avatar_url} alt={`${comment.nickname} avatarı`} className="h-full w-full object-cover" />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-xs font-bold text-[#D3B879]">
+                                    {comment.nickname[0]?.toUpperCase() || "V"}
+                                  </div>
+                                )}
                               </div>
 
                               <div className="min-w-0 flex-1">
@@ -1228,8 +1280,14 @@ export default function Home() {
                                       className="rounded-lg border border-[#B99A58]/10 bg-[#17231F] p-3"
                                     >
                                       <div className="flex items-center gap-2">
-                                        <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[#B99A58]/20 bg-[#142B24] text-[10px] font-bold text-[#D3B879]">
-                                          {reply.nickname[0]?.toUpperCase() || "V"}
+                                        <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-[#B99A58]/20 bg-[#142B24]">
+                                          {reply.avatar_url ? (
+                                            <img src={reply.avatar_url} alt={`${reply.nickname} avatarı`} className="h-full w-full object-cover" />
+                                          ) : (
+                                            <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#D3B879]">
+                                              {reply.nickname[0]?.toUpperCase() || "V"}
+                                            </div>
+                                          )}
                                         </div>
                                         <div className="min-w-0 flex-1">
                                           <p className="truncate text-[11px] font-bold text-[#F0EDE5]">
@@ -1393,6 +1451,30 @@ export default function Home() {
           </div>
         </aside>
       </div>
+
+      <nav
+        aria-label="Mobil gezinme"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#B99A58]/20 bg-[#101820]/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 backdrop-blur-xl lg:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
+          {navigation.map(([icon, label]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => handleNavigation(label)}
+              aria-current={active === label ? "page" : undefined}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[10px] font-semibold transition sm:text-xs ${
+                active === label
+                  ? "bg-[#142B24] text-[#D3B879]"
+                  : "text-[#A8ADA8] hover:bg-[#1C2A25] hover:text-[#F0EDE5]"
+              }`}
+            >
+              <span className="text-xl leading-none">{icon}</span>
+              <span>{label === "VEKİLX Gündemi" ? "Gündem" : label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
     </main>
   );
 }
