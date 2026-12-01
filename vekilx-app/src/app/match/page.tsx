@@ -198,6 +198,7 @@ export default function MatchPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
+  const [hasCompletedTest, setHasCompletedTest] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -232,18 +233,16 @@ export default function MatchPage() {
           }
         });
 
-        // Test daha önce tamamlandıysa kullanıcı doğrudan keşfetme ekranına gider.
-        if (data.completed === true) {
-          router.replace("/match/discover");
-          return;
-        }
-
+        // Tamamlanmış testlerde de cevapları yükle; kullanıcı yeniden düzenleyebilsin.
+        setHasCompletedTest(data.completed === true);
         setAnswers(restored);
         setPoliticalMatchOptIn(stored[POLITICAL_OPT_IN_KEY] === true);
         setEthnicityVisibleInMatch(stored[ETHNICITY_VISIBILITY_KEY] === true);
         setSaved(false);
       } else if (error) {
         setMessage("Cevaplar yüklenemedi: " + error.message);
+      } else {
+        setHasCompletedTest(false);
       }
 
       setLoading(false);
@@ -386,12 +385,25 @@ export default function MatchPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#101820] px-3 py-5 pb-10 text-[#F0EDE5] sm:px-4 sm:py-8">
       <div className="mx-auto w-full max-w-3xl">
-        <button
-          onClick={() => router.push("/")}
-          className="mb-4 inline-flex min-h-11 items-center text-sm font-medium text-[#D3B879] transition hover:text-[#F0EDE5]"
-        >
-          ← Ana sayfaya dön
-        </button>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => router.push("/")}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-[#D3B879] transition hover:text-[#F0EDE5]"
+          >
+            ← Ana sayfaya dön
+          </button>
+
+          {hasCompletedTest && (
+            <button
+              type="button"
+              onClick={() => router.push("/match/discover")}
+              className="inline-flex min-h-11 items-center rounded-xl border border-[#B99A58]/30 px-4 text-sm font-medium text-[#D3B879] transition hover:bg-[#B99A58]/10"
+            >
+              Keşfetmeye dön →
+            </button>
+          )}
+        </div>
 
         <div className="relative overflow-hidden rounded-3xl border border-[#B99A58]/30 bg-gradient-to-br from-[#1D3B30] via-[#142B24] to-[#101820] p-5 sm:p-10">
           <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#B99A58]/10 blur-3xl" />
@@ -411,9 +423,9 @@ export default function MatchPage() {
             </h1>
 
             <p className="mt-3 text-sm leading-6 text-[#D8D8D0] sm:mt-4 sm:leading-7">
-              Cevapların sayesinde sana daha uyumlu insanları
-              keşfedebileceksin. Doğru veya yanlış cevap yok.
-              Kendin olman yeterli.
+              {hasCompletedTest
+                ? "Daha önce verdiğin cevapları burada değiştirebilirsin. Güncellediğinde yeni tercihlerine göre eşleşmelerin yeniden değerlendirilecek."
+                : "Cevapların sayesinde sana daha uyumlu insanları keşfedebileceksin. Doğru veya yanlış cevap yok. Kendin olman yeterli."}
             </p>
 
             <div className="mt-6 rounded-2xl border border-[#B99A58]/25 bg-[#101820]/40 p-4 sm:mt-7 sm:p-5">
@@ -631,7 +643,7 @@ export default function MatchPage() {
           >
             {saving
               ? "Cevapların kaydediliyor..."
-              : saved
+              : hasCompletedTest || saved
                 ? "Cevaplarımı güncelle"
                 : "Testi tamamla"}
           </button>

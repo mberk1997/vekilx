@@ -35,11 +35,26 @@ type FriendRequest = {
   nickname?: string;
 };
 
+type Notification = {
+  id: number;
+  user_id: string;
+  actor_id: string | null;
+  type: string;
+  post_id: number | null;
+  comment_id: number | null;
+  reply_id: number | null;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+  actor_nickname: string;
+};
+
 type Post = {
   id: number;
   user_id: string;
   content: string;
   created_at: string;
+  edited_at: string | null;
   nickname: string;
   avatar_url: string | null;
   likes_count: number;
@@ -75,6 +90,9 @@ export default function Home() {
   const [replyingCommentId, setReplyingCommentId] = useState<number | null>(null);
   const [deletingReplyId, setDeletingReplyId] = useState<number | null>(null);
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [friendRequestBusyId, setFriendRequestBusyId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -88,11 +106,17 @@ export default function Home() {
   const [authLoading, setAuthLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingPostId, setDeletingPostId] = useState<number | null>(null);
+  const [editingPostId, setEditingPostId] = useState<number | null>(null);
+  const [editingPostDraft, setEditingPostDraft] = useState("");
+  const [savingPostId, setSavingPostId] = useState<number | null>(null);
   const [likingPostId, setLikingPostId] = useState<number | null>(null);
   const [commentingPostId, setCommentingPostId] = useState<number | null>(null);
   const [deletingCommentId, setDeletingCommentId] = useState<number | null>(
     null
   );
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingCommentDraft, setEditingCommentDraft] = useState("");
+  const [savingCommentId, setSavingCommentId] = useState<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -183,13 +207,90 @@ export default function Home() {
     };
   }, [supabase, userId, fallbackNickname]);
 
-  async function loadPosts() {
-    setLoading(true);
-    setMessage("");
+  async function loadNotifications() {
+    if (!userId) {
+      setNotifications([]);
+      return;
+    }
+
+    setNotificationsLoading(true);
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("id, user_id, actor_id, type, post_id, comment_id, reply_id, message, is_read, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (error) {
+      console.error("Bildirimler yüklenemedi:", error.message);
+      setNotificationsLoading(false);
+      return;
+    }
+
+    const actorIds = Array.from(
+      new Set((data || []).map((item) => item.actor_id).filter(Boolean))
+    ) as string[];
+    let actorNames: Record<string, string> = {};
+
+    if (actorIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, nickname")
+        .in("id", actorIds);
+      actorNames = Object.fromEntries(
+        (profiles || []).map((profile) => [profile.id, profile.nickname || "Bir vatandaş"])
+      );
+    }
+
+    setNotifications(
+      (data || []).map((item) => ({
+        ...item,
+        actor_nickname: item.actor_id ? actorNames[item.actor_id] || "Bir vatandaş" : "Bir vatandaş",
+      })) as Notification[]
+    );
+    setNotificationsLoading(false);
+  }
+
+  async function handleNotificationClick(notification: Notification) {
+    if (!notification.is_read) {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("id", notification.id)
+        .eq("user_id", userId);
+
+      if (!error) {
+        setNotifications((previous) => previous.map((item) =>
+          item.id === notification.id ? { ...item, is_read: true } : item
+        ));
+      }
+    }
+
+    setNotificationsOpen(false);
+    if (notification.comment_id) {
+      const relatedPost = Object.entries(commentsByPost).find(([, comments]) =>
+        comments.some((comment) => comment.id === notification.comment_id)
+      );
+      if (relatedPost) {
+        const postId = Number(relatedPost[0]);
+        setOpenComments((previous) => previous.includes(postId) ? previous : [...previous, postId]);
+        window.setTimeout(() => {
+          document.getElementById(`comment-${notification.comment_id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 150);
+      }
+    }
+  }
+
+  async function loadPosts(silent = false) {
+    // Canlı güncellemelerde mevcut akışı yükleme ekranıyla kapatma.
+    if (!silent) {
+      setLoading(true);
+      setMessage("");
+    }
 
     const { data, error } = await supabase
       .from("posts")
-      .select("id, user_id, content, created_at")
+      .select("id, user_id, content, created_at, edited_at")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -372,6 +473,112 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    // Gönderi, yorum, yanıt, beğeni ve arkadaşlık değişikliklerini canlı dinle.
+    // Değişiklik geldiğinde verileri sessizce yeniden yükle; kullanıcı F5 yapmasın.
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const feedChannel = supabase
+      .channel("vekilx-live-feed")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "posts" },
+        () => {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            void loadPosts(true);
+          }, 250);
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_comments" },
+        () => {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            void loadPosts(true);
+          }, 250);
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "comment_replies" },
+        () => {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            void loadPosts(true);
+          }, 250);
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_likes" },
+        () => {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            void loadPosts(true);
+          }, 250);
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "friend_requests" },
+        () => {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            void loadPosts(true);
+          }, 250);
+        }
+      )
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Canlı gündem bağlantısı kurulamadı:", status);
+        }
+      });
+
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase.removeChannel(feedChannel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabase]);
+
+  useEffect(() => {
+    if (!userId) {
+      setNotifications([]);
+      return;
+    }
+
+    // Kullanıcı giriş yaptığında mevcut bildirimleri yükle.
+    void loadNotifications();
+
+    // Yeni bildirim geldiğinde sayfayı yenilemeden zil sayısını ve listeyi güncelle.
+    const notificationChannel = supabase
+      .channel(`notifications-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          void loadNotifications();
+        }
+      )
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Bildirim canlı bağlantısı kurulamadı:", status);
+        }
+      });
+
+    return () => {
+      void supabase.removeChannel(notificationChannel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabase, userId]);
+
   async function handlePost() {
     const content = post.trim();
 
@@ -532,6 +739,27 @@ export default function Home() {
       avatar_url: userAvatar,
     };
 
+    // Gönderinin sahibi başka bir kullanıcıysa yeni yorum bildirimi gönder.
+    const commentedPost = posts.find((item) => item.id === postId);
+    if (commentedPost && commentedPost.user_id !== userId) {
+      const { error: notificationError } = await supabase
+        .from("notifications")
+        .insert({
+          user_id: commentedPost.user_id,
+          actor_id: userId,
+          type: "comment",
+          post_id: postId,
+          comment_id: data.id,
+          reply_id: null,
+          message: "gönderine yorum yaptı.",
+          is_read: false,
+        });
+
+      if (notificationError) {
+        console.error("Yorum bildirimi oluşturulamadı:", notificationError.message);
+      }
+    }
+
     setCommentsByPost((previous) => ({
       ...previous,
       [postId]: [...(previous[postId] || []), newComment],
@@ -596,6 +824,26 @@ export default function Home() {
       avatar_url: userAvatar,
     };
 
+    // Yoruma yanıt verildiyse, yorumun sahibine bildirim gönder.
+    if (comment.user_id !== userId) {
+      const { error: notificationError } = await supabase
+        .from("notifications")
+        .insert({
+          user_id: comment.user_id,
+          actor_id: userId,
+          type: "reply",
+          post_id: comment.post_id,
+          comment_id: comment.id,
+          reply_id: data.id,
+          message: "yorumuna yanıt verdi.",
+          is_read: false,
+        });
+
+      if (notificationError) {
+        console.error("Yanıt bildirimi oluşturulamadı:", notificationError.message);
+      }
+    }
+
     setRepliesByComment((previous) => ({
       ...previous,
       [comment.id]: [...(previous[comment.id] || []), newReply],
@@ -641,6 +889,59 @@ export default function Home() {
     }));
 
     setDeletingReplyId(null);
+  }
+
+  function startEditingComment(comment: Comment) {
+    if (!userId || comment.user_id !== userId) return;
+    setEditingCommentId(comment.id);
+    setEditingCommentDraft(comment.content);
+    setMessage("");
+  }
+
+  async function handleUpdateComment(comment: Comment) {
+    if (!userId || comment.user_id !== userId) return;
+
+    const content = editingCommentDraft.trim();
+    if (!content) {
+      setMessage("Yorum boş olamaz.");
+      return;
+    }
+    if (content.length > 1000) {
+      setMessage("Yorumun en fazla 1000 karakter olabilir.");
+      return;
+    }
+
+    setSavingCommentId(comment.id);
+    setMessage("");
+
+    const { data, error } = await supabase
+      .from("post_comments")
+      .update({ content })
+      .eq("id", comment.id)
+      .eq("user_id", userId)
+      .select("id")
+      .maybeSingle();
+
+    if (error || !data) {
+      setMessage(
+        error
+          ? "Yorum güncellenemedi: " + error.message
+          : "Yorum güncellenemedi. Yorumun sana ait olduğunu ve düzenleme iznini kontrol et."
+      );
+      setSavingCommentId(null);
+      return;
+    }
+
+    setCommentsByPost((previous) => ({
+      ...previous,
+      [comment.post_id]: (previous[comment.post_id] || []).map((item) =>
+        item.id === comment.id ? { ...item, content } : item
+      ),
+    }));
+    setEditingCommentId(null);
+    setEditingCommentDraft("");
+    setSavingCommentId(null);
+    setMessage("Yorumun güncellendi.");
   }
 
   async function handleDeleteComment(comment: Comment) {
@@ -791,6 +1092,58 @@ export default function Home() {
     setFriendRequestBusyId(null);
   }
 
+  function startEditingPost(item: Post) {
+    if (!userId || item.user_id !== userId) return;
+    setEditingPostId(item.id);
+    setEditingPostDraft(item.content);
+    setMessage("");
+  }
+
+  async function handleUpdatePost(item: Post) {
+    if (!userId || item.user_id !== userId) return;
+
+    const content = editingPostDraft.trim();
+    if (!content) {
+      setMessage("Gönderi boş olamaz.");
+      return;
+    }
+    if (content.length > 1000) {
+      setMessage("Gönderin en fazla 1000 karakter olabilir.");
+      return;
+    }
+
+    setSavingPostId(item.id);
+    setMessage("");
+
+    const { data, error } = await supabase
+      .from("posts")
+      .update({ content, edited_at: new Date().toISOString() })
+      .eq("id", item.id)
+      .eq("user_id", userId)
+      .select("id, edited_at")
+      .maybeSingle();
+
+    if (error || !data) {
+      setMessage(
+        error
+          ? "Gönderi güncellenemedi: " + error.message
+          : "Gönderi güncellenemedi. Gönderinin sana ait olduğunu ve düzenleme iznini kontrol et."
+      );
+      setSavingPostId(null);
+      return;
+    }
+
+    setPosts((previous) =>
+      previous.map((postItem) =>
+        postItem.id === item.id ? { ...postItem, content, edited_at: data.edited_at } : postItem
+      )
+    );
+    setEditingPostId(null);
+    setEditingPostDraft("");
+    setSavingPostId(null);
+    setMessage("Gönderin güncellendi.");
+  }
+
   async function handleDeletePost(postId: number) {
     const confirmed = window.confirm(
       "Bu gönderiyi silmek istediğine emin misin? Bu işlem geri alınamaz."
@@ -852,7 +1205,7 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-[#101820] pb-24 text-[#F0EDE5] lg:pb-0">
+    <main className="min-h-screen bg-[#101820] pb-[calc(5rem+env(safe-area-inset-bottom))] text-[#F0EDE5] lg:pb-0">
       <header className="sticky top-0 z-20 border-b border-[#B99A58]/20 bg-[#101820]/95 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[1450px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
           <div className="flex shrink-0 items-center gap-3">
@@ -876,6 +1229,51 @@ export default function Home() {
               <span className="text-sm text-[#A8ADA8]">Yükleniyor...</span>
             ) : userNickname ? (
               <>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotificationsOpen((open) => !open);
+                      loadNotifications();
+                    }}
+                    aria-label="Bildirimler"
+                    aria-expanded={notificationsOpen}
+                    className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#B99A58]/30 bg-[#142B24] text-lg text-[#D3B879] transition hover:bg-[#1D3B30] sm:h-10 sm:w-10"
+                  >
+                    🔔
+                    {notifications.some((item) => !item.is_read) && (
+                      <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C65B50] px-1 text-[9px] font-black text-white">
+                        {notifications.filter((item) => !item.is_read).length > 9 ? "9+" : notifications.filter((item) => !item.is_read).length}
+                      </span>
+                    )}
+                  </button>
+                  {notificationsOpen && (
+                    <div className="absolute right-0 top-12 z-50 w-[min(88vw,360px)] overflow-hidden rounded-2xl border border-[#B99A58]/30 bg-[#14231F] shadow-2xl">
+                      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                        <span className="text-sm font-bold text-[#D3B879]">Bildirimler</span>
+                        <button type="button" onClick={() => setNotificationsOpen(false)} className="text-xs text-[#A8ADA8] hover:text-white">Kapat</button>
+                      </div>
+                      <div className="max-h-[min(65vh,420px)] overflow-y-auto">
+                        {notificationsLoading ? (
+                          <p className="px-4 py-6 text-center text-sm text-[#A8ADA8]">Bildirimler yükleniyor...</p>
+                        ) : notifications.length === 0 ? (
+                          <p className="px-4 py-6 text-center text-sm text-[#A8ADA8]">Henüz bildirimin yok.</p>
+                        ) : notifications.map((notification) => (
+                          <button
+                            key={notification.id}
+                            type="button"
+                            onClick={() => handleNotificationClick(notification)}
+                            className={`block w-full border-b border-white/5 px-4 py-3 text-left transition hover:bg-[#1D3B30] ${notification.is_read ? "opacity-70" : "bg-[#1D3B30]/50"}`}
+                          >
+                            <span className="block text-xs font-bold text-[#F0EDE5]">{notification.actor_nickname}</span>
+                            <span className="mt-1 block text-xs leading-5 text-[#C7CCC5]">{notification.message}</span>
+                            <span className="mt-1 block text-[10px] text-[#A8ADA8]">{new Date(notification.created_at).toLocaleString("tr-TR")}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <button
                   onClick={() => router.push("/profile")}
                   title="Profilim"
@@ -1119,6 +1517,11 @@ export default function Home() {
                     <p className="mt-1 text-xs text-[#A8ADA8]">
                       Vatandaş ·{" "}
                       {new Date(item.created_at).toLocaleString("tr-TR")}
+                      {item.edited_at && (
+                        <span className="ml-2 inline-flex items-center rounded-full border border-[#B99A58]/25 bg-[#B99A58]/10 px-2 py-0.5 text-[9px] font-semibold text-[#D3B879]">
+                          Düzenlendi
+                        </span>
+                      )}
                     </p>
                   </div>
 
@@ -1157,13 +1560,22 @@ export default function Home() {
                   )}
 
                   {userId === item.user_id && (
-                    <button
-                      onClick={() => handleDeletePost(item.id)}
-                      disabled={deletingPostId === item.id}
-                      className="rounded-lg border border-red-500/20 px-3 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {deletingPostId === item.id ? "Siliniyor..." : "Sil"}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => startEditingPost(item)}
+                        disabled={savingPostId === item.id || editingPostId === item.id}
+                        className="rounded-lg border border-[#B99A58]/30 px-3 py-2 text-xs font-semibold text-[#D3B879] transition hover:bg-[#B99A58]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Düzenle
+                      </button>
+                      <button
+                        onClick={() => handleDeletePost(item.id)}
+                        disabled={deletingPostId === item.id}
+                        className="rounded-lg border border-red-500/20 px-3 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {deletingPostId === item.id ? "Siliniyor..." : "Sil"}
+                      </button>
+                    </div>
                   )}
 
                   <span className="ml-auto rounded-full border border-[#B99A58]/20 bg-[#142B24] px-2.5 py-1 text-[9px] font-bold tracking-wider text-[#D3B879] sm:ml-0 sm:px-3 sm:text-[10px]">
@@ -1171,9 +1583,43 @@ export default function Home() {
                   </span>
                 </div>
 
-                <p className="my-4 whitespace-pre-wrap break-words text-sm leading-7 text-[#E2E0D8] sm:my-5">
-                  {item.content}
-                </p>
+                {editingPostId === item.id ? (
+                  <div className="my-4 space-y-3 sm:my-5">
+                    <textarea
+                      value={editingPostDraft}
+                      onChange={(event) => setEditingPostDraft(event.target.value)}
+                      maxLength={1000}
+                      rows={4}
+                      className="w-full resize-y rounded-xl border border-[#B99A58]/30 bg-[#101820] p-3 text-sm leading-6 text-[#E2E0D8] outline-none focus:border-[#B99A58]"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-[#A8ADA8]">{editingPostDraft.length}/1000 karakter</span>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            setEditingPostId(null);
+                            setEditingPostDraft("");
+                          }}
+                          disabled={savingPostId === item.id}
+                          className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[#A8ADA8] hover:bg-white/5 disabled:opacity-50"
+                        >
+                          Vazgeç
+                        </button>
+                        <button
+                          onClick={() => handleUpdatePost(item)}
+                          disabled={savingPostId === item.id || !editingPostDraft.trim()}
+                          className="rounded-lg bg-[#B99A58] px-4 py-2 text-xs font-bold text-[#142B24] hover:bg-[#D3B879] disabled:opacity-50"
+                        >
+                          {savingPostId === item.id ? "Kaydediliyor..." : "Kaydet"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="my-4 whitespace-pre-wrap break-words text-sm leading-7 text-[#E2E0D8] sm:my-5">
+                    {item.content}
+                  </p>
+                )}
 
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3 text-xs text-[#A8ADA8] sm:gap-3 sm:pt-4">
                   <button
@@ -1230,6 +1676,7 @@ export default function Home() {
                         {(commentsByPost[item.id] || []).map((comment) => (
                           <div
                             key={comment.id}
+                            id={`comment-${comment.id}`}
                             className="rounded-xl border border-white/5 bg-[#101820]/60 p-4"
                           >
                             <div className="flex items-center gap-2">
@@ -1255,21 +1702,70 @@ export default function Home() {
                               </div>
 
                               {userId === comment.user_id && (
-                                <button
-                                  onClick={() => handleDeleteComment(comment)}
-                                  disabled={deletingCommentId === comment.id}
-                                  className="rounded-lg px-2 py-1 text-[10px] font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
-                                >
-                                  {deletingCommentId === comment.id
-                                    ? "Siliniyor..."
-                                    : "Sil"}
-                                </button>
+                                <div className="flex items-center gap-1">
+                                  {editingCommentId !== comment.id && (
+                                    <button
+                                      onClick={() => startEditingComment(comment)}
+                                      className="rounded-lg px-2 py-1 text-[10px] font-semibold text-[#D3B879] transition hover:bg-[#B99A58]/10"
+                                    >
+                                      Düzenle
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => handleDeleteComment(comment)}
+                                    disabled={deletingCommentId === comment.id || savingCommentId === comment.id}
+                                    className="rounded-lg px-2 py-1 text-[10px] font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                                  >
+                                    {deletingCommentId === comment.id
+                                      ? "Siliniyor..."
+                                      : "Sil"}
+                                  </button>
+                                </div>
                               )}
                             </div>
 
-                            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#D8D8D0]">
-                              {comment.content}
-                            </p>
+                            {editingCommentId === comment.id ? (
+                              <div className="mt-3 space-y-2">
+                                <textarea
+                                  value={editingCommentDraft}
+                                  onChange={(e) => setEditingCommentDraft(e.target.value)}
+                                  maxLength={1000}
+                                  rows={3}
+                                  autoFocus
+                                  className="w-full resize-y rounded-lg border border-[#B99A58]/30 bg-[#17231F] px-3 py-2 text-sm leading-6 text-[#D8D8D0] outline-none focus:border-[#B99A58]"
+                                />
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[10px] text-[#A8ADA8]">
+                                    {editingCommentDraft.length}/1000
+                                  </span>
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingCommentId(null);
+                                        setEditingCommentDraft("");
+                                      }}
+                                      disabled={savingCommentId === comment.id}
+                                      className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-[#A8ADA8] disabled:opacity-50"
+                                    >
+                                      Vazgeç
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUpdateComment(comment)}
+                                      disabled={savingCommentId === comment.id || !editingCommentDraft.trim()}
+                                      className="rounded-lg bg-[#B99A58] px-3 py-2 text-[10px] font-bold text-[#142B24] disabled:opacity-50"
+                                    >
+                                      {savingCommentId === comment.id ? "Kaydediliyor..." : "Kaydet"}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#D8D8D0]">
+                                {comment.content}
+                              </p>
+                            )}
 
                             <div className="mt-3 border-t border-white/5 pt-3">
                               {(repliesByComment[comment.id] || []).length > 0 && (
